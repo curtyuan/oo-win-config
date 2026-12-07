@@ -1,10 +1,11 @@
 param(
-    [string]$InstallDirectory = (Split-Path -Parent $PSScriptRoot),
+    [string]$InstallDirectory = (Join-Path $env:LOCALAPPDATA "Programs/oo-win-config"),
     [string]$ReleaseUrl = "https://github.com/curtyuan/oo-win-config/releases/latest/download/oo-win-config.zip"
 )
 
 $ErrorActionPreference = "Stop"
 
+New-Item -ItemType Directory -Path $InstallDirectory -Force | Out-Null
 $installPath = Resolve-Path $InstallDirectory
 $downloadPath = Join-Path $env:TEMP "oo-win-config.zip"
 $extractPath = Join-Path $env:TEMP "oo-win-config-update"

@@ -146,17 +146,23 @@ dotnet build oo-win-config.sln
 src/OoWinConfig/bin/Debug/net8.0-windows/
 ```
 
-Portable publish：
+Publish（預設輸出在 `src/OoWinConfig/bin/Release/net8.0-windows/publish/`）：
 
 ```powershell
-dotnet publish src/OoWinConfig/OoWinConfig.csproj -c Release -o dist/oo-win-config
+dotnet publish src/OoWinConfig/OoWinConfig.csproj -c Release
 ```
 
-正式輸出會放在：
+`bin/`、`obj/`、`artifacts/` 都是可以隨時刪除重建的建置輸出，不要把日常使用的程式和備份放在裡面。
 
-```text
-dist/oo-win-config/
+## 安裝與日常使用
+
+安裝位置是使用者的 `%LOCALAPPDATA%\Programs\oo-win-config\`。從原始碼安裝或更新（先關掉 app）：
+
+```powershell
+dotnet publish src/OoWinConfig/OoWinConfig.csproj -c Release -o "$env:LOCALAPPDATA\Programs\oo-win-config"
 ```
+
+備份和設定存在 exe 旁邊的 `data/`，更新會保留它們；刪掉整個資料夾會連備份一起刪掉。
 
 ## Release Package
 
@@ -169,7 +175,7 @@ scripts/package-release.ps1
 預設會輸出：
 
 ```text
-dist/oo-win-config.zip
+artifacts/oo-win-config.zip
 ```
 
 這個 zip 會包含程式檔與內建 `data/profiles/`，但不包含使用者資料：
@@ -183,10 +189,10 @@ data/debug/
 
 ## Update From Latest Release
 
-已安裝過的資料夾可以用 latest release 固定連結更新：
+用 latest release 固定連結安裝或更新。預設是上面的安裝位置，其他資料夾用 `-InstallDirectory` 指定：
 
 ```powershell
-scripts/update-latest.ps1 -InstallDirectory "D:\path\to\oo-win-config"
+scripts/update-latest.ps1
 ```
 
 預設下載：
@@ -204,7 +210,7 @@ data/settings/
 data/debug/
 ```
 
-`scripts/` 是專案的一部分，會進 Git；產出的 `dist/oo-win-config.zip` 和 publish 目錄不進 Git。
+`scripts/` 是專案的一部分，會進 Git；`bin/`、`obj/`、`artifacts/` 不進 Git。
 
 ## Visual Smoke Capture
 

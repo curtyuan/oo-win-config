@@ -667,7 +667,6 @@ Git integration 不列入本專案需求。若未來另開需求，也必須與�
 
 ```text
 /src
-/dist
 /doc/spec.md
 ```
 
@@ -693,7 +692,7 @@ Git integration 不列入本專案需求。若未來另開需求，也必須與�
 2. 放在專案內的 JSON / YAML profile 檔，例如 `/data/profiles/nvim.json`。
 3. 放在執行檔旁的外部 profile 檔，讓未來不用重新編譯即可調整。
 
-目前決策：開發階段使用 JSON profile 檔，放在 repo 的 `/data/profiles`，publish 時複製到 portable 輸出目錄的 `/data/profiles`。正式 portable 成品放在 `/dist/oo-win-config`。理由是軟體設定檔清單屬於資料，不應該每次修改都重新編譯；但仍由開發者維護，不需要開放給一般使用者編輯。
+目前決策：開發階段使用 JSON profile 檔，放在 repo 的 `/data/profiles`，publish 時複製到 portable 輸出目錄的 `/data/profiles`。build 與 publish 使用 .NET 預設的 `bin/` 輸出目錄；日常使用的安裝位置是 `%LOCALAPPDATA%\Programs\oo-win-config`。理由是軟體設定檔清單屬於資料，不應該每次修改都重新編譯；但仍由開發者維護，不需要開放給一般使用者編輯。
 
 ## 備份檔存放位置待決策
 

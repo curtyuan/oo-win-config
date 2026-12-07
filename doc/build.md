@@ -12,19 +12,31 @@ Development output uses the normal .NET project output directory:
 src/OoWinConfig/bin/Debug/net8.0-windows/
 ```
 
-## Portable Publish
+## Publish
 
 ```powershell
-dotnet publish src/OoWinConfig/OoWinConfig.csproj -c Release -o dist/oo-win-config
+dotnet publish src/OoWinConfig/OoWinConfig.csproj -c Release
 ```
 
-Portable publish output:
+Output is the default .NET publish directory:
 
 ```text
-dist/oo-win-config/
+src/OoWinConfig/bin/Release/net8.0-windows/publish/
   OoWinConfig.exe
   data/
     profiles/
+    remote-profiles/
+```
+
+`scripts/package-release.ps1` zips that directory into `artifacts/oo-win-config.zip`.
+
+## Install
+
+The app is portable: snapshots and settings live in `data/` next to the exe, so do not use it daily
+from a build output folder. Install or update it here (close the app first):
+
+```powershell
+dotnet publish src/OoWinConfig/OoWinConfig.csproj -c Release -o "$env:LOCALAPPDATA\Programs\oo-win-config"
 ```
 
 ## Visual Smoke Capture

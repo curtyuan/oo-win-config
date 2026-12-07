@@ -1,7 +1,9 @@
 param(
     [string]$Configuration = "Release",
-    [string]$OutputDirectory = "dist/oo-win-config",
-    [string]$ZipPath = "dist/oo-win-config.zip"
+    # The default dotnet publish folder. It is wiped on every run, so never point this at the folder
+    # you use the app from: snapshots live in data/ next to the exe.
+    [string]$OutputDirectory = "src/OoWinConfig/bin/Release/net8.0-windows/publish",
+    [string]$ZipPath = "artifacts/oo-win-config.zip"
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,6 +37,7 @@ if (Test-Path -LiteralPath $zipFullPath) {
     Remove-Item -LiteralPath $zipFullPath -Force
 }
 
+New-Item -ItemType Directory -Path (Split-Path -Parent $zipFullPath) -Force | Out-Null
 Compress-Archive -Path (Join-Path $publishDirectory "*") -DestinationPath $zipFullPath -Force
 
 "Release package written to: $zipFullPath"
