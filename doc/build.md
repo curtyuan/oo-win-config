@@ -67,5 +67,5 @@ dotnet run --project tests/OoWinConfig.RemoteChecks/OoWinConfig.RemoteChecks.csp
 ```
 
 These cover OS detection, connection error messages, host aliases, remote profile files, and saving a
-collected archive (unsafe names, notes, manifest). SSH is faked, so no remote host is needed; the shell
+collected archive (unsafe names, notes, manifest), and the restore plan. SSH is faked, so no remote host is needed; the shell
 script itself is only exercised by connecting to a real Linux host.

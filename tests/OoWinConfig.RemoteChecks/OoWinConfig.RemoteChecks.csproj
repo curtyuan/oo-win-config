@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../../src/OoWinConfig/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
     <Compile Include="../../src/OoWinConfig/Services/RemoteCollectionService.cs" Link="Services/RemoteCollectionService.cs" />
+    <Compile Include="../../src/OoWinConfig/Services/RemoteRestoreService.cs" Link="Services/RemoteRestoreService.cs" />
     <Compile Include="../../src/OoWinConfig/Services/RemoteScript.cs" Link="Services/RemoteScript.cs" />
     <Compile Include="../../src/OoWinConfig/Services/SshRunner.cs" Link="Services/SshRunner.cs" />
     <Compile Include="../../src/OoWinConfig/Services/SnapshotCommentService.cs" Link="Services/SnapshotCommentService.cs" />

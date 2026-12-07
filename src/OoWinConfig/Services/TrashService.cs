@@ -27,14 +27,18 @@ public sealed class TrashService
             return;
         }
 
-        using var stream = File.OpenRead(manifestPath);
-        var manifest = JsonSerializer.Deserialize<BackupManifest>(stream, JsonOptions);
+        // Read fully and close: Windows cannot move a directory while a file inside it is open.
+        var manifest = JsonSerializer.Deserialize<BackupManifest>(File.ReadAllText(manifestPath), JsonOptions);
         if (manifest is null)
         {
             return;
         }
 
-        var destinationDirectory = Path.Combine(_trashDirectory, "general", manifest.SoftwareId, manifest.SnapshotId);
+        // Remote snapshots are stored as <host>/<profile>/<snapshot> and keep that shape in the trash.
+        var destinationDirectory = manifest.HostAlias is null
+            ? Path.Combine(_trashDirectory, "general", manifest.SoftwareId, manifest.SnapshotId)
+            : Path.Combine(_trashDirectory, "remote", Directory.GetParent(snapshotDirectory)!.Parent!.Name,
+                Directory.GetParent(snapshotDirectory)!.Name, manifest.SnapshotId);
         destinationDirectory = GetAvailableDirectory(destinationDirectory);
         Directory.CreateDirectory(Path.GetDirectoryName(destinationDirectory)!);
         Directory.Move(snapshotDirectory, destinationDirectory);

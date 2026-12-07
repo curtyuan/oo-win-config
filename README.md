@@ -55,7 +55,16 @@ Snapshot map 用時間線看同一個 profile 的備份版本。右側 sidebar �
 data/backups/_remote/{host}/{profileId}/{snapshotId}/
 ```
 
-目前只能收集，還不能寫回遠端，也不會出現在 snapshot map。
+收集到的 snapshot 可在 snapshot map 右上切到 `Remote` 查看、比較、編輯註解和丟進垃圾桶。註解第一行是遠端機器名稱。
+
+### 寫回遠端
+
+選一個 Linux profile 按 `Restore to host...`，選 snapshot（可以是別台主機收集的），畫面會先列出會新增和修改的檔案。確認後可選擇先備份遠端現況再寫入。
+
+- 只新增和覆寫，不會刪除遠端多出來的檔案。
+- 有任何要覆寫的檔案無法先備份時，整次不寫入。
+- dconf 項目（Guake、GNOME 快捷鍵）會先重設該路徑再載入 snapshot 的內容。
+- XFCE 快捷鍵要登出桌面再登入才會生效。
 
 ## 資料結構
 
@@ -220,8 +229,8 @@ src/OoWinConfig/bin/Debug/net8.0-windows/data/debug/screenshots/
 
 ## 還沒完成的部分
 
-- Remote 目前只能從 Linux 收集；還原到遠端、Windows 遠端 profile、在 snapshot map / 比較畫面查看遠端 snapshot 尚未實作。
+- Remote 目前只支援 Linux 的收集和寫回；Windows 遠端 profile 尚未實作。
 - SSH Config 尚未支援自動展開 `Include` 檔案，included files 需另外加入為 config source。
 - 比較功能是唯讀預覽；二進位、不支援的編碼與超過預覽限制的檔案顯示摘要。
 - Theme 設定目前有入口，還沒整理成完整可切換的 theme resource 系統。
-- Trash 目前有 general / remote scope，但 remote scope 尚未接真遠端資料來源。
+- Trash 裡的 snapshot 目前只能查看，沒有一鍵還原。

@@ -7,7 +7,7 @@ namespace OoWinConfig.Services;
 
 public interface ISshRunner
 {
-    Task<SshResult> RunAsync(SshTarget target, string command, string? input, TimeSpan timeout);
+    Task<SshResult> RunAsync(SshTarget target, string command, byte[]? input, TimeSpan timeout);
 }
 
 /// <summary>Runs the Windows OpenSSH client so Host aliases, keys, agent and ProxyJump behave as in a terminal.</summary>
@@ -15,7 +15,7 @@ public sealed class SshRunner : ISshRunner
 {
     private const int MaximumOutputBytes = 200 * 1024 * 1024;
 
-    public async Task<SshResult> RunAsync(SshTarget target, string command, string? input, TimeSpan timeout)
+    public async Task<SshResult> RunAsync(SshTarget target, string command, byte[]? input, TimeSpan timeout)
     {
         var bundled = Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh.exe");
         var startInfo = new ProcessStartInfo(File.Exists(bundled) ? bundled : "ssh")
@@ -56,7 +56,7 @@ public sealed class SshRunner : ISshRunner
             {
                 if (input is not null)
                 {
-                    await process.StandardInput.BaseStream.WriteAsync(new UTF8Encoding(false).GetBytes(input), cancellation.Token);
+                    await process.StandardInput.BaseStream.WriteAsync(input, cancellation.Token);
                 }
 
                 process.StandardInput.Close();

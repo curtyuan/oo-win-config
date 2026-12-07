@@ -25,6 +25,11 @@ public partial class BackupView : UserControl
     private Func<string, IReadOnlyList<BackupSnapshotRow>> _loadSnapshots = _ => [];
     private Func<string, string, IReadOnlyList<BackupSnapshotRow>> _loadTrashSnapshots = (_, _) => [];
 
+    private Func<bool, IReadOnlyList<SoftwareProfileRow>> _loadRemoteProfiles = _ => [];
+    private System.Collections.IEnumerable? _localProfileRows;
+
+    private bool IsRemoteScope => _isSnapshotMapMode && _trashScope == "remote";
+
     public BackupView()
     {
         InitializeComponent();
@@ -49,6 +54,12 @@ public partial class BackupView : UserControl
     public void SetTrashSnapshotProvider(Func<string, string, IReadOnlyList<BackupSnapshotRow>> loadTrashSnapshots)
     {
         _loadTrashSnapshots = loadTrashSnapshots;
+    }
+
+    /// <summary>Rows for hosts collected over SSH; the argument asks for those in the trash.</summary>
+    public void SetRemoteProfileProvider(Func<bool, IReadOnlyList<SoftwareProfileRow>> loadRemoteProfiles)
+    {
+        _loadRemoteProfiles = loadRemoteProfiles;
     }
 
     private void ProfilesList_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -194,16 +205,42 @@ public partial class BackupView : UserControl
         SetSnapshotMapMode(true, trashMode: !_isTrashMapMode);
     }
 
-    private void TrashScopeGeneral_OnClick(object sender, RoutedEventArgs e)
+    private void TrashScopeGeneral_OnClick(object sender, RoutedEventArgs e) => SetMapScope("general");
+
+    private void TrashScopeRemote_OnClick(object sender, RoutedEventArgs e) => SetMapScope("remote");
+
+    private void SetMapScope(string scope)
     {
-        _trashScope = "general";
+        _trashScope = scope;
+        ApplyMapScope();
         UpdateSnapshotMapRows();
     }
 
-    private void TrashScopeRemote_OnClick(object sender, RoutedEventArgs e)
+    /// <summary>Swaps the profile list between local software and collected remote hosts.</summary>
+    private void ApplyMapScope()
     {
-        _trashScope = "remote";
-        UpdateSnapshotMapRows();
+        if (IsRemoteScope)
+        {
+            _localProfileRows ??= ProfilesList.ItemsSource;
+            var remoteRows = _loadRemoteProfiles(_isTrashMapMode);
+            foreach (var row in remoteRows)
+            {
+                row.IsSnapshotMapMode = true;
+                row.IsSelectedForSnapshotMap = true;
+            }
+
+            ProfilesList.ItemsSource = remoteRows;
+            // Manual and batch are local categories; they would hide every remote snapshot.
+            _snapshotTagFilter = "all";
+            SnapshotTagFilterText.Text = "Showing: All";
+        }
+        else if (_localProfileRows is not null)
+        {
+            ProfilesList.ItemsSource = _localProfileRows;
+            _localProfileRows = null;
+        }
+
+        SnapshotFilterPanel.Visibility = IsRemoteScope ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public void ShowSnapshotMapMode()
@@ -225,7 +262,8 @@ public partial class BackupView : UserControl
         _isTrashMapMode = enabled && trashMode;
         SnapshotMapPanel.Visibility = _isSnapshotMapMode ? Visibility.Visible : Visibility.Collapsed;
         ConfigItemsPanel.Visibility = _isSnapshotMapMode ? Visibility.Collapsed : Visibility.Visible;
-        TrashScopePanel.Visibility = _isTrashMapMode ? Visibility.Visible : Visibility.Collapsed;
+        TrashScopePanel.Visibility = _isSnapshotMapMode ? Visibility.Visible : Visibility.Collapsed;
+        if (!_isSnapshotMapMode) _trashScope = "general";
         SnapshotSidebarColumn.Width = _isSnapshotMapMode ? (_isSnapshotSidebarVisible ? new GridLength(246) : new GridLength(38)) : new GridLength(0);
         SnapshotSidebarPanel.Visibility = _isSnapshotMapMode && _isSnapshotSidebarVisible ? Visibility.Visible : Visibility.Collapsed;
         SnapshotSidebarCollapsedToggleButton.Visibility = _isSnapshotMapMode && !_isSnapshotSidebarVisible ? Visibility.Visible : Visibility.Collapsed;
@@ -233,6 +271,7 @@ public partial class BackupView : UserControl
         ProfileBulkActionsPanel.Visibility = Visibility.Visible;
         ProfilesHeaderText.Text = "Profiles";
         UpdateModeHeader();
+        ApplyMapScope();
 
         foreach (var row in GetProfileRows())
         {
@@ -305,7 +344,11 @@ public partial class BackupView : UserControl
 
         var hasSelectedProfiles = rows.Count > 0;
         var hasSnapshots = dateKeys.Count > 0;
-        SnapshotEmptyText.Visibility = hasSelectedProfiles && !hasSnapshots ? Visibility.Visible : Visibility.Collapsed;
+        var noRemote = IsRemoteScope && !GetProfileRows().Any();
+        SnapshotEmptyText.Text = noRemote
+            ? _isTrashMapMode ? "No remote snapshots in the trash." : "Nothing collected yet. Use the Remote tab first."
+            : "This profile has no snapshots yet.";
+        SnapshotEmptyText.Visibility = noRemote || (hasSelectedProfiles && !hasSnapshots) ? Visibility.Visible : Visibility.Collapsed;
         SnapshotTimelineScroll.Visibility = hasSnapshots ? Visibility.Visible : Visibility.Collapsed;
 
         SnapshotDateColumnsItems.ItemsSource = CreateDateColumns(dateKeys);

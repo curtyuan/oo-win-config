@@ -3,6 +3,7 @@
   "id": "linux-tmux",
   "name": "tmux",
   "os": "linux",
+  "restoreNote": "Run 'tmux source-file ~/.tmux.conf' or restart tmux. Plugins are installed by tpm (prefix + I).",
   "configItems": [
     { "id": "tmux-conf", "name": "~/.tmux.conf", "kind": "file", "source": ".tmux.conf", "backupPath": "home/.tmux.conf" },
     { "id": "tmux-xdg", "name": "~/.config/tmux", "kind": "directory", "source": ".config/tmux", "backupPath": "home/.config/tmux", "exclude": [ "plugins", "resurrect" ] },

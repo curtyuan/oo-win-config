@@ -3,12 +3,13 @@
   "id": "linux-guake-shortcuts",
   "name": "Guake + system shortcuts",
   "os": "linux",
+  "restoreNote": "Guake applies preferences at once. Log out of the desktop and back in for XFCE shortcuts. A running Guake may overwrite its saved tabs.",
   "configItems": [
-    { "id": "guake-dconf", "name": "Guake preferences and keys", "kind": "command", "source": "dconf dump /org/guake/", "backupPath": "dconf/guake.dconf" },
+    { "id": "guake-dconf", "name": "Guake preferences and keys", "kind": "command", "source": "dconf dump /org/guake/", "backupPath": "dconf/guake.dconf", "restoreCommand": "dconf reset -f /org/guake/ && dconf load /org/guake/" },
     { "id": "guake-session", "name": "Guake saved tabs", "kind": "file", "source": ".config/guake/session.json", "backupPath": "home/.config/guake/session.json" },
     { "id": "guake-autostart", "name": "Guake autostart entry", "kind": "file", "source": ".config/autostart/guake.desktop", "backupPath": "home/.config/autostart/guake.desktop" },
     { "id": "xfce-shortcuts", "name": "XFCE keyboard shortcuts", "kind": "file", "source": ".config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml", "backupPath": "home/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml" },
-    { "id": "gnome-media-keys", "name": "GNOME custom shortcuts", "kind": "command", "source": "dconf dump /org/gnome/settings-daemon/plugins/media-keys/", "backupPath": "dconf/gnome-media-keys.dconf" },
-    { "id": "gnome-wm-keys", "name": "GNOME window shortcuts", "kind": "command", "source": "dconf dump /org/gnome/desktop/wm/keybindings/", "backupPath": "dconf/gnome-wm-keybindings.dconf" }
+    { "id": "gnome-media-keys", "name": "GNOME custom shortcuts", "kind": "command", "source": "dconf dump /org/gnome/settings-daemon/plugins/media-keys/", "backupPath": "dconf/gnome-media-keys.dconf", "restoreCommand": "dconf reset -f /org/gnome/settings-daemon/plugins/media-keys/ && dconf load /org/gnome/settings-daemon/plugins/media-keys/" },
+    { "id": "gnome-wm-keys", "name": "GNOME window shortcuts", "kind": "command", "source": "dconf dump /org/gnome/desktop/wm/keybindings/", "backupPath": "dconf/gnome-wm-keybindings.dconf", "restoreCommand": "dconf reset -f /org/gnome/desktop/wm/keybindings/ && dconf load /org/gnome/desktop/wm/keybindings/" }
   ]
 }

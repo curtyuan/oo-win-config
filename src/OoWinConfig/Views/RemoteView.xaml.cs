@@ -13,6 +13,8 @@ public partial class RemoteView : UserControl
 {
     private SshConfigService? _sshConfig;
     private RemoteCollectionService? _remote;
+    private RemoteRestoreService? _restore;
+    private int _previewRequest;
     private string _profilesDirectory = string.Empty;
     private string _configPath = string.Empty;
     private SshTarget? _target;
@@ -24,6 +26,10 @@ public partial class RemoteView : UserControl
     public event EventHandler? OpenSshConfigRequested;
     public event EventHandler<string>? StatusChanged;
 
+    /// <summary>Yes = back up then restore, No = restore without backup, Cancel = abort.</summary>
+    public Func<string, MessageBoxResult> ConfirmRestore { get; set; } = message =>
+        MessageBox.Show(message, "Restore to remote host", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel);
+
     public RemoteView()
     {
         InitializeComponent();
@@ -34,7 +40,9 @@ public partial class RemoteView : UserControl
     public void Initialize(string dataDirectory, ISshRunner? ssh = null)
     {
         _sshConfig = new SshConfigService(dataDirectory);
-        _remote = new RemoteCollectionService(dataDirectory, ssh ?? new SshRunner());
+        ssh ??= new SshRunner();
+        _remote = new RemoteCollectionService(dataDirectory, ssh);
+        _restore = new RemoteRestoreService(ssh);
         _profilesDirectory = Path.Combine(dataDirectory, "remote-profiles");
         ReloadHosts();
     }
@@ -89,6 +97,7 @@ public partial class RemoteView : UserControl
         PlaceholderText.Visibility = Visibility.Visible;
         ResultText.Visibility = Visibility.Collapsed;
         OpenFolderButton.IsEnabled = false;
+        HideRestore();
     }
 
     private void HostSelector_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -116,7 +125,7 @@ public partial class RemoteView : UserControl
                 .ToList();
             _target = target;
             _host = host;
-            ConnectionText.Text = $"Connected to {alias}: {host.Description}";
+            ConnectionText.Text = Connected(target, host);
             if (profiles.Count == 0)
             {
                 PlaceholderText.Text = $"This is a {host.Os} host. Collecting {host.Os} settings is not supported yet.";
@@ -158,10 +167,155 @@ public partial class RemoteView : UserControl
             var lines = snapshots.SelectMany(snapshot => snapshot.Notes.Select(note => $"    {note}")
                 .Prepend($"{snapshot.ProfileName}: {(snapshot.FileCount > 0 ? $"{snapshot.FileCount} files" : "nothing collected")}"));
             ShowResult(string.Join(Environment.NewLine, lines));
-            ConnectionText.Text = $"Connected to {target.Alias}: {host.Description}";
+            ConnectionText.Text = Connected(target, host);
             StatusChanged?.Invoke(this, $"Collected {saved.Sum(snapshot => snapshot.FileCount)} files from {target.Alias}.");
         });
     }
+
+    private static string Connected(SshTarget target, RemoteHost host) => $"Connected to {target.Alias}: {host.Description} ({host.HostName})";
+
+    private void ShowRestore_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_remote is null || _target is null || RemoteProfilesList.SelectedItem is not RemoteProfileRow row) return;
+        try
+        {
+            var snapshots = _remote.LoadSnapshots(row.Profile.Id);
+            if (snapshots.Count == 0)
+            {
+                ShowResult($"No collected snapshot of {row.Name} yet. Collect one first.");
+                return;
+            }
+
+            CollectPanel.Visibility = Visibility.Collapsed;
+            RestorePanel.Visibility = Visibility.Visible;
+            ItemsGroup.Header = $"Restore {row.Name} to {_target.Alias}";
+            RestoreSnapshotSelector.ItemsSource = snapshots;
+            // Prefer this host's own latest collection over a safety copy made before an earlier restore.
+            RestoreSnapshotSelector.SelectedItem = snapshots.FirstOrDefault(item => !item.IsPreRestore && item.Manifest.HostAlias == _target.Alias)
+                ?? snapshots.FirstOrDefault(item => !item.IsPreRestore) ?? snapshots[0];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        {
+            ShowResult($"Could not read snapshots: {ex.Message}");
+        }
+    }
+
+    private void CloseRestore_OnClick(object sender, RoutedEventArgs e) => HideRestore();
+
+    private void HideRestore()
+    {
+        _previewRequest++;
+        RestorePanel.Visibility = Visibility.Collapsed;
+        CollectPanel.Visibility = Visibility.Visible;
+        ItemsGroup.Header = "Config items";
+        RestoreSnapshotSelector.ItemsSource = null;
+        RestoreItemsList.ItemsSource = null;
+        RestoreButton.IsEnabled = false;
+    }
+
+    private async void RestoreSnapshotSelector_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (RestoreSnapshotSelector.SelectedItem is not RemoteSnapshot) return;
+        await PreviewRestoreAsync();
+    }
+
+    private async Task PreviewRestoreAsync(string? previousResult = null)
+    {
+        if (_restore is null || _target is null || RemoteProfilesList.SelectedItem is not RemoteProfileRow row
+            || RestoreSnapshotSelector.SelectedItem is not RemoteSnapshot snapshot) return;
+        var request = ++_previewRequest;
+        var target = _target;
+        RestoreItemsList.ItemsSource = null;
+        RestoreButton.IsEnabled = false;
+        RestoreSnapshotSelector.IsEnabled = false;
+        RestoreDetailText.Text = $"Comparing the snapshot with {target.Alias}...";
+        try
+        {
+            var changes = await _restore.RunAsync(target, row.Profile, snapshot, row.Profile.ConfigItems.Select(item => item.Id).ToList(), apply: false);
+            if (request != _previewRequest) return;
+            var rows = row.Profile.ConfigItems
+                .Select(item => new RestoreItemRow(item, changes.Where(change => change.ItemId == item.Id).ToList()))
+                .Where(item => item.Changes.Count > 0)
+                .ToList();
+            RestoreItemsList.ItemsSource = rows;
+            var pending = changes.Where(change => change.State != RestoreState.Unchanged).Select(Describe).ToList();
+            var preview = pending.Count == 0
+                ? "The host already matches this snapshot."
+                : "Restoring would change:" + Environment.NewLine + string.Join(Environment.NewLine, pending);
+            RestoreDetailText.Text = previousResult is null ? preview : previousResult + Environment.NewLine + Environment.NewLine + preview;
+            RestoreButton.IsEnabled = rows.Any(item => item.IsSelected);
+        }
+        catch (Exception ex) when (IsRemoteError(ex))
+        {
+            if (request == _previewRequest) RestoreDetailText.Text = $"Could not compare: {ex.Message}";
+        }
+        finally
+        {
+            if (request == _previewRequest) RestoreSnapshotSelector.IsEnabled = true;
+        }
+    }
+
+    private void RestoreSelection_OnChanged(object sender, RoutedEventArgs e) =>
+        RestoreButton.IsEnabled = RestoreItemsList.Items.Cast<RestoreItemRow>().Any(item => item.IsSelected);
+
+    private async void Restore_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_remote is null || _restore is null || _target is null || _host is null
+            || RemoteProfilesList.SelectedItem is not RemoteProfileRow row
+            || RestoreSnapshotSelector.SelectedItem is not RemoteSnapshot snapshot) return;
+        var selected = RestoreItemsList.Items.Cast<RestoreItemRow>().Where(item => item.IsSelected).ToList();
+        if (selected.Count == 0) return;
+
+        var target = _target;
+        var host = _host;
+        var writes = selected.SelectMany(item => item.Changes).Where(change => change.WillWrite).ToList();
+        var answer = ConfirmRestore(
+            $"Write {writes.Count} change(s) to {target.Alias} ({host.HostName})?\n\n" +
+            $"From: {snapshot.DisplayName}\n\n" +
+            "Back up the current remote settings first?\n\n" +
+            "Yes = back up then restore\nNo = restore without backup\nCancel = abort");
+        if (answer is not (MessageBoxResult.Yes or MessageBoxResult.No)) return;
+
+        await RunBusyAsync($"Restoring {row.Name} to {target.Alias}...", async () =>
+        {
+            var items = selected.Select(item => item.Item).ToList();
+            var ids = items.Select(item => item.Id).ToList();
+            if (answer == MessageBoxResult.Yes)
+            {
+                var backups = await _remote.CollectAsync(target, host, [new RemoteSelection(row.Profile, items)], RemoteSnapshot.PreRestoreComment);
+                EnsureBackedUp(backups[0], writes);
+            }
+
+            var results = await _restore.RunAsync(target, row.Profile, snapshot, ids, apply: true);
+            var failed = results.Where(change => change.State == RestoreState.Error).ToList();
+            var summary = $"Restored {results.Count(change => change.WillWrite)} change(s) to {target.Alias}"
+                + (failed.Count > 0 ? $", {failed.Count} failed:{Environment.NewLine}{string.Join(Environment.NewLine, failed.Select(Describe))}" : ".")
+                + (row.Profile.RestoreNote is { } note ? Environment.NewLine + note : "");
+            ConnectionText.Text = Connected(target, host);
+            StatusChanged?.Invoke(this, summary.Split('\n')[0].Trim());
+            await PreviewRestoreAsync(summary);
+        });
+    }
+
+    /// <summary>Stops the restore if any file about to be overwritten is not in the safety copy.</summary>
+    private static void EnsureBackedUp(CollectedSnapshot backup, IReadOnlyList<RestoreChange> writes)
+    {
+        var overwritten = writes.Where(change => change.State == RestoreState.Changed).ToList();
+        var saved = backup.FileCount == 0 ? [] : JsonSerializer.Deserialize<BackupManifest>(
+            File.ReadAllText(Path.Combine(backup.Directory, "manifest.json")))!.Files
+            .Select(file => (file.ConfigItemId, file.BackupPath)).ToHashSet();
+        var missing = overwritten.Where(change => !saved.Contains((change.ItemId, change.BackupPath))).ToList();
+        if (missing.Count > 0)
+        {
+            throw new IOException($"Nothing was written: {missing.Count} file(s) could not be backed up first, e.g. {missing[0].Destination}.");
+        }
+    }
+
+    private static string Describe(RestoreChange change) =>
+        $"{change.State.ToString().ToLowerInvariant(),-8} {change.Destination}{(change.Message is null ? "" : $"  ({change.Message})")}";
+
+    private static bool IsRemoteError(Exception ex) => ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException
+        or InvalidDataException or System.ComponentModel.Win32Exception;
 
     private async Task RunBusyAsync(string message, Func<Task> action)
     {
@@ -175,8 +329,7 @@ public partial class RemoteView : UserControl
         {
             await action();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException
-            or InvalidDataException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (IsRemoteError(ex))
         {
             ConnectionText.Text = ex.Message;
             StatusChanged?.Invoke(this, $"Remote action failed: {ex.Message}");
@@ -199,6 +352,7 @@ public partial class RemoteView : UserControl
 
     private void RemoteProfilesList_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        HideRestore();
         RemoteItemsList.ItemsSource = (RemoteProfilesList.SelectedItem as RemoteProfileRow)?.Items;
     }
 

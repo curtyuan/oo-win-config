@@ -3,6 +3,7 @@
   "id": "linux-nnn",
   "name": "nnn",
   "os": "linux",
+  "restoreNote": "Open a new shell so the NNN_* variables are reloaded.",
   "configItems": [
     { "id": "nnn-config", "name": "~/.config/nnn (plugins, bookmarks, sessions)", "kind": "directory", "source": ".config/nnn", "backupPath": "home/.config/nnn", "exclude": [ "mounts", ".selection", ".lastd" ] },
     { "id": "nnn-zsh", "name": "~/.config/zsh/nnn.zsh (NNN_* variables)", "kind": "file", "source": ".config/zsh/nnn.zsh", "backupPath": "home/.config/zsh/nnn.zsh" }

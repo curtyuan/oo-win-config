@@ -82,7 +82,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <ListBox x:Name="ProfilesList" SelectionChanged="ProfilesList_OnSelectionChanged">
+                <ListBox x:Name="ProfilesList" SelectionChanged="ProfilesList_OnSelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
                             <Setter Property="Padding" Value="12,6" />
@@ -135,7 +135,7 @@
                                         </CheckBox.Style>
                                     </CheckBox>
                                     <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     </StackPanel>
                             </Grid>
                         </DataTemplate>
@@ -289,7 +289,7 @@
                             <TextBlock x:Name="SnapshotEmptyText" Grid.Column="1" Text="This profile has no snapshots yet." Visibility="Collapsed" Foreground="{StaticResource MutedTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
                         </Grid>
                         <StackPanel x:Name="TrashScopePanel" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
-                            <Button Content="General" MinWidth="72" Margin="0,0,6,0" Click="TrashScopeGeneral_OnClick" />
+                            <Button Content="Local" MinWidth="72" Margin="0,0,6,0" Click="TrashScopeGeneral_OnClick" />
                             <Button Content="Remote" MinWidth="72" Click="TrashScopeRemote_OnClick" />
                         </StackPanel>
                     </Grid>
@@ -322,15 +322,17 @@
                         </Grid>
                         <Button x:Name="DeleteSnapshotButton" Content="Delete snapshot" IsEnabled="False" Margin="0,8,0,0" Click="DeleteSnapshot_OnClick" />
 
-                        <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,1,0,0" Margin="0,14,0,12" />
+                        <StackPanel x:Name="SnapshotFilterPanel">
+                            <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,1,0,0" Margin="0,14,0,12" />
 
-                        <TextBlock Text="Filter" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <WrapPanel Margin="0,0,0,10">
-                            <Button Content="All" MinWidth="44" Margin="0,0,6,6" Padding="8,4" Click="SnapshotTagAll_OnClick" />
-                            <Button Content="Manual" MinWidth="64" Margin="0,0,6,6" Padding="8,4" Click="SnapshotTagManual_OnClick" />
-                            <Button Content="Batch" MinWidth="64" Margin="0,0,0,6" Padding="8,4" Click="SnapshotTagBatch_OnClick" />
-                        </WrapPanel>
-                        <TextBlock x:Name="SnapshotTagFilterText" Text="Showing: All" Foreground="{StaticResource MutedTextBrush}" />
+                            <TextBlock Text="Filter" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <WrapPanel Margin="0,0,0,10">
+                                <Button Content="All" MinWidth="44" Margin="0,0,6,6" Padding="8,4" Click="SnapshotTagAll_OnClick" />
+                                <Button Content="Manual" MinWidth="64" Margin="0,0,6,6" Padding="8,4" Click="SnapshotTagManual_OnClick" />
+                                <Button Content="Batch" MinWidth="64" Margin="0,0,0,6" Padding="8,4" Click="SnapshotTagBatch_OnClick" />
+                            </WrapPanel>
+                            <TextBlock x:Name="SnapshotTagFilterText" Text="Showing: All" Foreground="{StaticResource MutedTextBrush}" />
+                        </StackPanel>
                       </StackPanel>
                       <Grid Margin="0,16,0,0">
                         <Grid.RowDefinitions>

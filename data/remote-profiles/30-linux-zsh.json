@@ -3,6 +3,7 @@
   "id": "linux-zsh",
   "name": "zsh",
   "os": "linux",
+  "restoreNote": "Open a new shell. A new machine also needs antidote and the packages your .zshrc sources.",
   "configItems": [
     { "id": "zshrc", "name": "~/.zshrc", "kind": "file", "source": ".zshrc", "backupPath": "home/.zshrc" },
     { "id": "zshenv", "name": "~/.zshenv", "kind": "file", "source": ".zshenv", "backupPath": "home/.zshenv" },

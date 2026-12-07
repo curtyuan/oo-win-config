@@ -57,3 +57,31 @@ public sealed class RemoteItemRow : ViewModelBase
     public static string FormatSize(long bytes) =>
         bytes < 1024 ? $"{bytes} B" : bytes < 1024 * 1024 ? $"{bytes / 1024.0:F1} KB" : $"{bytes / (1024.0 * 1024.0):F1} MB";
 }
+
+public sealed class RestoreItemRow : ViewModelBase
+{
+    private bool _isSelected;
+
+    public RestoreItemRow(RemoteConfigItem item, IReadOnlyList<RestoreChange> changes)
+    {
+        Item = item;
+        Changes = changes;
+        _isSelected = CanRestore;
+    }
+
+    public RemoteConfigItem Item { get; }
+    public IReadOnlyList<RestoreChange> Changes { get; }
+    public string Name => Item.Name;
+    public bool CanRestore => Changes.Any(change => change.WillWrite);
+
+    public string Summary => string.Join(", ", Changes
+        .GroupBy(change => change.State)
+        .OrderBy(group => group.Key)
+        .Select(group => $"{group.Count()} {group.Key.ToString().ToLowerInvariant()}"));
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+}

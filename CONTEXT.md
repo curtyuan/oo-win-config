@@ -16,7 +16,7 @@ A card representation of one SSH `Host` block from the selected SSH Config Sourc
 
 ### Remote Profile Management
 
-The Remote tab workflow for using SSH connections to collect software profile files from remote machines. It picks a `Host` from the selected SSH Config Source but is not part of the SSH Config Tab. Collection from Linux is implemented; restore and Windows profiles are not.
+The Remote tab workflow for using SSH connections to collect software profile files from remote machines. It picks a `Host` from the selected SSH Config Source but is not part of the SSH Config Tab. Collection from and restore to Linux are implemented; Windows profiles are not.
 
 ### Remote Profile
 

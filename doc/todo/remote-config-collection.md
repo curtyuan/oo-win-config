@@ -79,11 +79,11 @@ Examples to discuss later:
 ## Status
 
 Implemented: connect through a `Host` from SSH Config, detect Linux / Windows, and collect Linux
-profiles into snapshots under `data/backups/_remote/`.
+profiles into snapshots under `data/backups/_remote/`, restore them to a Linux host with a preview, and
+browse them in the snapshot map's Remote scope.
 
 Decided: profiles live in `data/remote-profiles/` with an `os` field; collection produces a normal
 snapshot (`manifest.json`, `comment.txt`); transport is the Windows OpenSSH client with key or agent
 login only, so no credentials are stored.
 
-Not implemented: restoring to a remote host, setup scripts (open questions 4 and 5), Windows remote
-profiles, and showing remote snapshots in the snapshot map or comparison view.
+Not implemented: setup scripts (open questions 4 and 5) and Windows remote profiles.

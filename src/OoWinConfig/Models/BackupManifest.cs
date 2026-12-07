@@ -22,4 +22,7 @@ public sealed class BackupManifest
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? RemoteOs { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<BackupLinkEntry>? Links { get; set; }
 }

@@ -6,6 +6,9 @@ public sealed class RemoteProfile
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Os { get; set; } = string.Empty;
+
+    /// <summary>What the user has to do on the host for restored settings to take effect.</summary>
+    public string? RestoreNote { get; set; }
     public RemoteConfigItem[] ConfigItems { get; set; } = [];
 }
 
@@ -24,4 +27,7 @@ public sealed class RemoteConfigItem
 
     /// <summary>File or directory names (shell globs) skipped inside a directory item.</summary>
     public string[] Exclude { get; set; } = [];
+
+    /// <summary>For command items: reads the saved output on stdin and applies it. Absent means not restorable.</summary>
+    public string? RestoreCommand { get; set; }
 }

@@ -50,12 +50,13 @@ public sealed class RemoteCollectionService
         {
             var report = await RunScriptAsync(target, [], collect: false);
             var meta = ParseReport(Text(report)).Where(line => line.Kind == "meta").ToDictionary(line => line.Name, line => line.Value);
-            return new RemoteHost(RemoteOs.Linux, $"{meta.GetValueOrDefault("os", "Linux")} ({meta.GetValueOrDefault("hostname", target.Alias)})");
+            var hostName = meta.GetValueOrDefault("hostname", target.Alias);
+            return new RemoteHost(RemoteOs.Linux, meta.GetValueOrDefault("os", "Linux"), hostName);
         }
 
         if (system.StartsWith("MINGW", StringComparison.Ordinal) || system.StartsWith("MSYS", StringComparison.Ordinal) || system.StartsWith("CYGWIN", StringComparison.Ordinal))
         {
-            return new RemoteHost(RemoteOs.Windows, "Windows");
+            return new RemoteHost(RemoteOs.Windows, "Windows", target.Alias);
         }
 
         // cmd and PowerShell have no uname; "cmd /c ver" works under both.
@@ -64,7 +65,7 @@ public sealed class RemoteCollectionService
         var version = Text(ver.Output).Trim();
         if (ver.ExitCode == 0 && version.Contains("Windows", StringComparison.OrdinalIgnoreCase))
         {
-            return new RemoteHost(RemoteOs.Windows, version);
+            return new RemoteHost(RemoteOs.Windows, version, target.Alias);
         }
 
         throw new IOException($"Unsupported remote system{(system.Length > 0 ? $": {system}" : "")}. Only Linux and Windows are recognised.");
@@ -82,18 +83,32 @@ public sealed class RemoteCollectionService
         }).ToDictionary(pair => pair.item, pair => pair.state);
     }
 
-    public async Task<IReadOnlyList<CollectedSnapshot>> CollectAsync(SshTarget target, RemoteHost host, IReadOnlyList<RemoteSelection> selections)
+    /// <summary>Snapshots of one profile collected from any host, newest first.</summary>
+    public IReadOnlyList<RemoteSnapshot> LoadSnapshots(string profileId)
+    {
+        if (!Directory.Exists(_remoteBackupsDirectory)) return [];
+        return Directory.EnumerateDirectories(_remoteBackupsDirectory)
+            .Select(host => Path.Combine(host, SafeName(profileId)))
+            .Where(Directory.Exists)
+            .SelectMany(directory => Directory.EnumerateFiles(directory, "manifest.json", SearchOption.AllDirectories))
+            .Select(path => new RemoteSnapshot(path, JsonSerializer.Deserialize<BackupManifest>(File.ReadAllText(path), JsonOptions)
+                ?? throw new InvalidDataException($"Snapshot manifest is empty: {path}")))
+            .OrderByDescending(snapshot => snapshot.Manifest.CreatedAtUtc)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<CollectedSnapshot>> CollectAsync(SshTarget target, RemoteHost host, IReadOnlyList<RemoteSelection> selections, string comment = "")
     {
         var items = selections.SelectMany(selection => selection.Items).ToList();
         var archive = await RunScriptAsync(target, items, collect: true);
-        return await Task.Run(() => Save(target.Alias, host, selections, items, archive));
+        return await Task.Run(() => Save(target.Alias, host, selections, items, archive, comment));
     }
 
     private IReadOnlyList<CollectedSnapshot> Save(string alias, RemoteHost host, IReadOnlyList<RemoteSelection> selections,
-        IReadOnlyList<RemoteConfigItem> items, byte[] archive)
+        IReadOnlyList<RemoteConfigItem> items, byte[] archive, string comment)
     {
         var report = new List<ReportLine>();
-        var contents = new Dictionary<(int Index, string Name), (byte[] Bytes, DateTime LastWriteTimeUtc)>();
+        var contents = new Dictionary<(int Index, string Name), (byte[] Bytes, DateTime LastWriteTimeUtc, string UnixMode)>();
         using (var reader = new TarReader(new MemoryStream(archive)))
         {
             while (reader.GetNextEntry() is { } entry)
@@ -110,7 +125,7 @@ public sealed class RemoteCollectionService
                 var parts = entry.Name.Split('/', 3);
                 if (parts.Length == 3 && parts[0] == "files" && int.TryParse(parts[1], out var index) && index >= 0 && index < items.Count)
                 {
-                    contents[(index, parts[2])] = (buffer.ToArray(), entry.ModificationTime.UtcDateTime);
+                    contents[(index, parts[2])] = (buffer.ToArray(), entry.ModificationTime.UtcDateTime, Convert.ToString((int)entry.Mode & 0x1FF, 8));
                 }
             }
         }
@@ -149,6 +164,7 @@ public sealed class RemoteCollectionService
                 ProfileName = selection.Profile.Name,
                 Category = "remote",
                 Label = $"{alias}-{snapshotId}",
+                Comment = comment,
                 CreatedAtUtc = createdAtUtc,
                 HostAlias = alias,
                 RemoteOs = host.Description
@@ -180,7 +196,8 @@ public sealed class RemoteCollectionService
                         BackupPath = relative,
                         Size = content.Bytes.Length,
                         LastWriteTimeUtc = content.LastWriteTimeUtc,
-                        Sha256 = Convert.ToHexString(SHA256.HashData(content.Bytes))
+                        Sha256 = Convert.ToHexString(SHA256.HashData(content.Bytes)),
+                        UnixMode = item.Kind == "command" ? null : content.UnixMode
                     });
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -190,10 +207,17 @@ public sealed class RemoteCollectionService
                 }
             }
 
+            var links = indexes.Where(index => items[index].Kind == "directory")
+                .SelectMany(index => report.Where(line => line.Index == index && line.Kind == "link")
+                    .Select(line => new BackupLinkEntry { ConfigItemId = items[index].Id, BackupPath = $"{items[index].BackupPath}/{line.Name}", Target = line.Value }))
+                .ToList();
+            manifest.Links = links.Count > 0 ? links : null;
             manifest.FileCount = manifest.Files.Count;
             manifest.TotalSize = manifest.Files.Sum(file => file.Size);
             File.WriteAllText(Path.Combine(directory, "manifest.json"), JsonSerializer.Serialize(manifest, JsonOptions));
-            new SnapshotCommentService().Save(directory, $"{alias}{Environment.NewLine}{host.Description}");
+            // Same shape as a local backup comment: the machine name first.
+            new SnapshotCommentService().Save(directory, string.Join(Environment.NewLine,
+                new[] { host.HostName, $"SSH host: {alias}", host.Description, comment }.Where(line => line.Length > 0)));
             if (notes.Count > 0)
             {
                 File.WriteAllLines(Path.Combine(directory, "collection-notes.txt"), notes);
@@ -207,7 +231,7 @@ public sealed class RemoteCollectionService
 
     private async Task<byte[]> RunScriptAsync(SshTarget target, IReadOnlyList<RemoteConfigItem> items, bool collect)
     {
-        var result = await _ssh.RunAsync(target, "sh -s", RemoteScript.Build(items, collect), collect ? CollectTimeout : ConnectTimeout);
+        var result = await _ssh.RunAsync(target, "sh -s", Encoding.UTF8.GetBytes(RemoteScript.Build(items, collect)), collect ? CollectTimeout : ConnectTimeout);
         if (result.ExitCode != 0) throw new IOException(DescribeFailure(target, result));
 
         // Skip anything a remote shell startup file printed before the script ran.
@@ -217,7 +241,7 @@ public sealed class RemoteCollectionService
         return result.Output[(start + marker.Length)..];
     }
 
-    private static string DescribeFailure(SshTarget target, SshResult result)
+    internal static string DescribeFailure(SshTarget target, SshResult result)
     {
         var error = result.Error.Trim();
         if (error.Contains("Host key verification failed", StringComparison.OrdinalIgnoreCase))

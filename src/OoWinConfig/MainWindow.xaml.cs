@@ -52,10 +52,41 @@ public partial class MainWindow : Window
         BackupView.SnapshotCompareRequested += SnapshotMapCompare_OnClick;
         BackupView.DeleteSnapshotsRequested += DeleteSnapshots_OnRequested;
         BackupView.SetSnapshotProvider(softwareId => _backupService.LoadBackups(softwareId));
-        BackupView.SetTrashSnapshotProvider((scope, softwareId) => _trashService.LoadTrash(scope, softwareId));
+        BackupView.SetTrashSnapshotProvider((scope, softwareId) => softwareId.StartsWith(RemoteIdPrefix, StringComparison.Ordinal)
+            ? _trashService.LoadTrash("remote", softwareId[RemoteIdPrefix.Length..])
+            : _trashService.LoadTrash(scope, softwareId));
+        BackupView.SetRemoteProfileProvider(LoadRemoteProfileRows);
         RemoteView.OpenSshConfigRequested += (_, _) => SelectSshConfigTab();
         RemoteView.StatusChanged += (_, message) => StatusText.Text = message;
         SshConfigView.StatusChanged += (_, message) => StatusText.Text = message;
+    }
+
+    // Matches where RemoteCollectionService stores snapshots, relative to data/backups.
+    private const string RemoteIdPrefix = "_remote/";
+
+    private IReadOnlyList<SoftwareProfileRow> LoadRemoteProfileRows(bool trash)
+    {
+        var root = trash ? Path.Combine(_dataDirectory, "trash", "remote") : Path.Combine(_dataDirectory, "backups", "_remote");
+        if (!Directory.Exists(root)) return [];
+
+        var rows = new List<SoftwareProfileRow>();
+        foreach (var host in Directory.EnumerateDirectories(root).Order(StringComparer.OrdinalIgnoreCase))
+        {
+            var hostName = Path.GetFileName(host);
+            foreach (var profile in Directory.EnumerateDirectories(host).Order(StringComparer.OrdinalIgnoreCase))
+            {
+                var profileId = Path.GetFileName(profile);
+                var id = $"{RemoteIdPrefix}{hostName}/{profileId}";
+                var snapshots = trash ? _trashService.LoadTrash("remote", $"{hostName}/{profileId}") : _backupService.LoadBackups(id);
+                if (snapshots.Count == 0) continue;
+                rows.Add(new SoftwareProfileRow
+                {
+                    Profile = new SoftwareProfile { Id = id, Name = $"{hostName} · {snapshots[0].Manifest.ProfileName}" }
+                });
+            }
+        }
+
+        return rows;
     }
 
     private void DeleteSnapshots_OnRequested(IReadOnlyList<string> manifestPaths)
