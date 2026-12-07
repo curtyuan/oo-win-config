@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "vscode",
+  "name": "VS Code shortcuts",
+  "type": "software",
+  "configItems": [
+    {
+      "id": "vscode-keybindings",
+      "name": "Keyboard shortcuts (keybindings.json)",
+      "kind": "file",
+      "defaultSourcePath": "{AppData}/Code/User/keybindings.json",
+      "backupPath": "vscode/keybindings.json",
+      "required": true
+    }
+  ]
+}

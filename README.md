@@ -100,6 +100,7 @@ data/trash/remote/{profileId}/{snapshotId}/
 - psmux
 - qutebrowser
 - Tabby
+- VS Code shortcuts（只收 `keybindings.json`）
 - WezTerm
 - Yazi
 
