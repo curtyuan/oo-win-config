@@ -9,6 +9,8 @@ public sealed class BackupSnapshotRow
     public string Category => Manifest.Category;
     public string Summary => $"{Manifest.FileCount} files / {FormatSize(Manifest.TotalSize)}";
 
+    public override string ToString() => DisplayName;
+
     private static string FormatSize(long bytes)
     {
         if (bytes < 1024)

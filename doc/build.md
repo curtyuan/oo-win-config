@@ -48,3 +48,14 @@ data/debug/screenshots/
 ```
 
 Then it exits. This is intended for local visual smoke checks after UI changes.
+
+## Comparison Checks
+
+Run the dependency-free comparison checks:
+
+```powershell
+dotnet run --project tests/OoWinConfig.ComparisonChecks/OoWinConfig.ComparisonChecks.csproj
+```
+
+These cover file status, snapshot ordering, current file/directory comparison, line alignment,
+Unicode/BOM text, binary and large-file handling, and invalid snapshot paths. All fixtures are temporary.

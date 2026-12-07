@@ -140,31 +140,49 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <DockPanel Grid.Row="0" Margin="0,0,0,16">
-                    <StackPanel DockPanel.Dock="Left">
-                        <TextBlock x:Name="CompareOverlayTitle" Text="Compare" FontSize="22" FontWeight="SemiBold" />
-                        <TextBlock Text="Diff preview placeholder" Foreground="{StaticResource MutedTextBrush}" />
-                    </StackPanel>
+                <DockPanel Grid.Row="0" Margin="0,0,0,12">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button x:Name="LinkScrollButton" Content="Unlink scroll" MinWidth="112" Margin="0,0,8,0" Click="LinkScroll_OnClick" />
                         <Button Content="Close" MinWidth="84" Click="CloseCompare_OnClick" />
                     </StackPanel>
+                    <StackPanel>
+                        <TextBlock x:Name="CompareOverlayTitle" Text="Compare" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock x:Name="CompareSummaryText" Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
                 </DockPanel>
-                <Grid Grid.Row="1">
+                <DockPanel x:Name="CompareStoredSelectorPanel" Grid.Row="1" Margin="0,0,0,12" Visibility="Collapsed">
+                    <TextBlock Text="Stored snapshot" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <ComboBox x:Name="CompareStoredSelector" MinHeight="32" DisplayMemberPath="DisplayName" SelectionChanged="CompareStoredSelector_OnSelectionChanged" />
+                </DockPanel>
+                <Grid Grid.Row="2">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="210" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <GroupBox Header="Left">
-                        <ScrollViewer x:Name="CompareLeftScroll" VerticalScrollBarVisibility="Auto">
-                            <TextBlock Text="Select a stored snapshot to compare. File-level diff will appear here." TextWrapping="Wrap" Foreground="{StaticResource MutedTextBrush}" />
+                    <GroupBox Header="Files" Margin="0,0,10,0">
+                        <ListBox x:Name="CompareFilesList" SelectionChanged="CompareFilesList_OnSelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding RelativePath}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Status}" Foreground="{StaticResource MutedTextBrush}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </GroupBox>
+                    <GroupBox x:Name="CompareLeftGroup" Grid.Column="1" Header="Stored / older">
+                        <ScrollViewer x:Name="CompareLeftScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" ScrollChanged="CompareScroll_OnScrollChanged">
+                            <TextBlock x:Name="CompareLeftText" FontFamily="Consolas" FontSize="13" LineHeight="20" LineStackingStrategy="BlockLineHeight" />
                         </ScrollViewer>
                     </GroupBox>
-                    <GroupBox Grid.Column="1" Header="Right" Margin="10,0,0,0">
-                        <ScrollViewer x:Name="CompareRightScroll" VerticalScrollBarVisibility="Auto">
-                            <TextBlock Text="Current config or second snapshot preview will appear here." TextWrapping="Wrap" Foreground="{StaticResource MutedTextBrush}" />
+                    <GroupBox x:Name="CompareRightGroup" Grid.Column="2" Header="Current / newer" Margin="10,0,0,0">
+                        <ScrollViewer x:Name="CompareRightScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" ScrollChanged="CompareScroll_OnScrollChanged">
+                            <TextBlock x:Name="CompareRightText" FontFamily="Consolas" FontSize="13" LineHeight="20" LineStackingStrategy="BlockLineHeight" />
                         </ScrollViewer>
                     </GroupBox>
                 </Grid>

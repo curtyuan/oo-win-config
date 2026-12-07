@@ -278,29 +278,6 @@ public partial class MainWindow : Window
         SshConfigNavButton.IsChecked = MainTabs.SelectedIndex == 2;
     }
 
-    private void CompareToStoredConfig_OnClick(object sender, RoutedEventArgs e)
-    {
-        CompareOverlayTitle.Text = "Compare to stored config";
-        CompareOverlay.Visibility = Visibility.Visible;
-    }
-
-    private void SnapshotMapCompare_OnClick(object sender, RoutedEventArgs e)
-    {
-        CompareOverlayTitle.Text = "Compare selected snapshots";
-        CompareOverlay.Visibility = Visibility.Visible;
-    }
-
-    private void CloseCompare_OnClick(object sender, RoutedEventArgs e)
-    {
-        CompareOverlay.Visibility = Visibility.Collapsed;
-    }
-
-    private void LinkScroll_OnClick(object sender, RoutedEventArgs e)
-    {
-        _isCompareScrollLinked = !_isCompareScrollLinked;
-        LinkScrollButton.Content = _isCompareScrollLinked ? "Unlink scroll" : "Link scroll";
-    }
-
     private void Window_OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.OemComma && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))

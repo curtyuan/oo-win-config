@@ -389,6 +389,10 @@ public partial class BackupView : UserControl
             .ToList();
     }
 
+    public IReadOnlyList<string> GetSelectedSnapshotManifestPaths() => GetSelectedSnapshotCards()
+        .Where(card => !card.IsPlaceholder && !string.IsNullOrWhiteSpace(card.ManifestPath))
+        .Select(card => card.ManifestPath).ToList();
+
     private int CountCheckedSnapshotCards()
     {
         return FindVisualChildren<ToggleButton>(SnapshotMapPanel).Count(button => button.IsChecked == true);
