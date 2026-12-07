@@ -85,8 +85,8 @@
                 <ListBox x:Name="ProfilesList" SelectionChanged="ProfilesList_OnSelectionChanged">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
-                            <Setter Property="Padding" Value="12" />
-                            <Setter Property="Margin" Value="0,0,0,8" />
+                            <Setter Property="Padding" Value="12,6" />
+                            <Setter Property="Margin" Value="0,0,0,4" />
                             <Setter Property="Background" Value="#111721" />
                             <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDark}" />
                             <Setter Property="BorderThickness" Value="1" />
@@ -136,7 +136,6 @@
                                     </CheckBox>
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Id}" Foreground="{StaticResource MutedTextBrush}" Margin="0,4,0,0" />
                                     </StackPanel>
                             </Grid>
                         </DataTemplate>
@@ -221,16 +220,18 @@
                             </Grid.ColumnDefinitions>
 
                             <ScrollViewer x:Name="SnapshotRowHeaderScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Background="Transparent">
+                              <StackPanel>
+                                <Border Height="{Binding ActualHeight, ElementName=SnapshotDateColumnsItems}" Margin="0,0,0,4" />
                                 <ItemsControl x:Name="SnapshotRowHeadersItems" Margin="0,0,14,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel Height="104" Margin="0,8,0,12">
-                                                <TextBlock Text="{Binding ProfileName}" FontWeight="SemiBold" />
-                                                <TextBlock Text="{Binding ProfileId}" Foreground="{StaticResource MutedTextBrush}" FontSize="12" Margin="0,3,0,0" />
-                                            </StackPanel>
+                                            <Grid Height="104" Margin="0,8,0,12">
+                                                <TextBlock Text="{Binding ProfileName}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                              </StackPanel>
                             </ScrollViewer>
 
                             <ScrollViewer x:Name="SnapshotTimelineScroll" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="Transparent" ScrollChanged="SnapshotTimelineScroll_OnScrollChanged">

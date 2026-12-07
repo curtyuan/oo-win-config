@@ -289,7 +289,7 @@ public partial class BackupView : UserControl
 
         var dateKeys = rows
             .SelectMany(row => row.Snapshots)
-            .Select(snapshot => snapshot.Date)
+            .Select(snapshot => snapshot.ColumnKey)
             .Distinct()
             .Order()
             .ToList();
@@ -349,7 +349,7 @@ public partial class BackupView : UserControl
         var columns = new List<SnapshotDateColumn>();
         foreach (var dateKey in dateKeys)
         {
-            var date = DateOnly.Parse(dateKey);
+            var date = DateOnly.Parse(dateKey.Split('|')[0]);
             var year = date.Year.ToString();
             var month = $"{date.Month}月";
             columns.Add(new SnapshotDateColumn
@@ -419,7 +419,7 @@ public partial class BackupView : UserControl
 
         public void AlignTo(IReadOnlyList<string> dateKeys)
         {
-            var byDate = Snapshots.ToDictionary(snapshot => snapshot.Date, StringComparer.OrdinalIgnoreCase);
+            var byDate = Snapshots.ToDictionary(snapshot => snapshot.ColumnKey, StringComparer.OrdinalIgnoreCase);
             Snapshots = dateKeys
                 .Select(date => byDate.TryGetValue(date, out var snapshot)
                     ? snapshot
@@ -434,7 +434,15 @@ public partial class BackupView : UserControl
                 .Where(snapshot => MatchesTagFilter(snapshot, tagFilter))
                 .Where(snapshot => !deletedSnapshotKeys.Contains(snapshot.Key))
                 .OrderBy(snapshot => snapshot.Date)
+                .ThenBy(snapshot => snapshot.ManifestPath, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+
+            foreach (var day in snapshots.GroupBy(snapshot => snapshot.Date))
+            {
+                var slot = 0;
+                foreach (var snapshot in day)
+                    snapshot.ColumnKey = $"{snapshot.Date}|{slot++:D6}";
+            }
 
             return new SnapshotMapRow
             {
@@ -455,6 +463,7 @@ public partial class BackupView : UserControl
         public string ProfileId { get; set; } = string.Empty;
         public required string Name { get; init; }
         public required string Date { get; init; }
+        public string ColumnKey { get; set; } = string.Empty;
         public required string Tag { get; init; }
         public string ManifestPath { get; init; } = string.Empty;
         public string SnapshotDirectory { get; init; } = string.Empty;
@@ -462,7 +471,7 @@ public partial class BackupView : UserControl
         public bool IsPlaceholder { get; init; }
         public bool IsSnapshot => !IsPlaceholder;
         public string ShortDate => IsPlaceholder ? string.Empty : DateOnly.Parse(Date).ToString("M/d");
-        public string Key => $"{ProfileId}|{Date}|{Tag}";
+        public string Key => ManifestPath;
 
         public static SnapshotCard FromBackup(string profileId, BackupSnapshotRow row)
         {
@@ -484,7 +493,8 @@ public partial class BackupView : UserControl
             {
                 ProfileId = profileId,
                 Name = "....",
-                Date = date,
+                Date = date.Split('|')[0],
+                ColumnKey = date,
                 Tag = string.Empty,
                 IsPlaceholder = true
             };
