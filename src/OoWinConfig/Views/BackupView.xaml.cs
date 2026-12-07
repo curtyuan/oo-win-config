@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using OoWinConfig.Models;
+using OoWinConfig.Services;
 using OoWinConfig.ViewModels;
 
 namespace OoWinConfig.Views;
@@ -18,6 +19,9 @@ public partial class BackupView : UserControl
     private string _snapshotTagFilter = "all";
     private readonly HashSet<string> _deletedSnapshotKeys = [];
     private bool _isSnapshotSidebarVisible = true;
+    private readonly SnapshotCommentService _snapshotComments = new();
+    private SnapshotCard? _commentSnapshot;
+    private readonly Dictionary<string, string> _commentDrafts = new(StringComparer.OrdinalIgnoreCase);
     private Func<string, IReadOnlyList<BackupSnapshotRow>> _loadSnapshots = _ => [];
     private Func<string, string, IReadOnlyList<BackupSnapshotRow>> _loadTrashSnapshots = (_, _) => [];
 
@@ -375,9 +379,75 @@ public partial class BackupView : UserControl
 
     private void UpdateSnapshotActionButtons()
     {
+        if (_commentSnapshot is not null && !SnapshotCommentText.IsReadOnly)
+        {
+            _commentDrafts[_commentSnapshot.SnapshotDirectory] = SnapshotCommentText.Text;
+        }
+
         var selectedCount = CountCheckedSnapshotCards();
         SnapshotCompareButton.IsEnabled = selectedCount == 2;
         DeleteSnapshotButton.IsEnabled = selectedCount > 0;
+        SnapshotCommentButton.IsEnabled = selectedCount == 1;
+        var selected = GetSelectedSnapshotCards();
+        _commentSnapshot = selected.Count == 1 ? selected[0] : null;
+        LoadSnapshotComment();
+    }
+
+    private void LoadSnapshotComment()
+    {
+        SnapshotCommentText.IsReadOnly = true;
+        SnapshotCommentEditActions.Visibility = Visibility.Collapsed;
+        try
+        {
+            SnapshotCommentText.Text = _commentSnapshot is null
+                ? "Select one snapshot to read its comment."
+                : _commentDrafts.TryGetValue(_commentSnapshot.SnapshotDirectory, out var draft)
+                    ? draft
+                    : _snapshotComments.Read(_commentSnapshot.SnapshotDirectory, _commentSnapshot.LegacyComment);
+            if (_commentSnapshot is not null && _commentDrafts.ContainsKey(_commentSnapshot.SnapshotDirectory))
+            {
+                SnapshotCommentText.IsReadOnly = false;
+                SnapshotCommentEditActions.Visibility = Visibility.Visible;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SnapshotCommentText.Text = $"Could not read comment: {ex.Message}";
+            SnapshotCommentButton.IsEnabled = false;
+        }
+    }
+
+    private void SnapshotComment_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_commentSnapshot is null) return;
+        SnapshotCommentText.IsReadOnly = false;
+        SnapshotCommentEditActions.Visibility = Visibility.Visible;
+        SnapshotCommentText.Focus();
+        SnapshotCommentText.CaretIndex = SnapshotCommentText.Text.Length;
+    }
+
+    private void SaveSnapshotComment_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_commentSnapshot is null) return;
+        try
+        {
+            _snapshotComments.Save(_commentSnapshot.SnapshotDirectory, SnapshotCommentText.Text);
+            _commentDrafts.Remove(_commentSnapshot.SnapshotDirectory);
+            LoadSnapshotComment();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(Window.GetWindow(this), ex.Message, "Save snapshot comment", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void CancelSnapshotComment_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_commentSnapshot is not null)
+        {
+            _commentDrafts.Remove(_commentSnapshot.SnapshotDirectory);
+        }
+        LoadSnapshotComment();
     }
 
     private List<SnapshotCard> GetSelectedSnapshotCards()
@@ -471,6 +541,7 @@ public partial class BackupView : UserControl
         public required string Tag { get; init; }
         public string ManifestPath { get; init; } = string.Empty;
         public string SnapshotDirectory { get; init; } = string.Empty;
+        public string LegacyComment { get; init; } = string.Empty;
         public bool IsSelected { get; set; }
         public bool IsPlaceholder { get; init; }
         public bool IsSnapshot => !IsPlaceholder;
@@ -487,6 +558,7 @@ public partial class BackupView : UserControl
                 Date = DateOnly.FromDateTime(createdAt).ToString("yyyy-MM-dd"),
                 Tag = string.IsNullOrWhiteSpace(row.Manifest.Category) ? "manual" : row.Manifest.Category,
                 ManifestPath = row.ManifestPath,
+                LegacyComment = row.Manifest.Comment,
                 SnapshotDirectory = Path.GetDirectoryName(row.ManifestPath) ?? string.Empty
             };
         }

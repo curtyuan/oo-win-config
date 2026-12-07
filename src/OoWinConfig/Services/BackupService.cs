@@ -62,6 +62,9 @@ public sealed class BackupService
         using var stream = File.Create(manifestPath);
         JsonSerializer.Serialize(stream, manifest, JsonOptions);
 
+        new SnapshotCommentService().Save(snapshotDirectory,
+            string.IsNullOrWhiteSpace(comment) ? Environment.MachineName : $"{Environment.MachineName}{Environment.NewLine}{comment.Trim()}");
+
         return manifest;
     }
 
