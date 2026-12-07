@@ -76,6 +76,14 @@ Examples to discuss later:
 6. How credentials, SSH keys, hosts, and connection history should be stored or avoided.
 7. Whether remote Windows should use SSH only or eventually support WinRM.
 
-## Not Implemented Yet
+## Status
 
-This is a future feature note only. Implementation details will be discussed later.
+Implemented: connect through a `Host` from SSH Config, detect Linux / Windows, and collect Linux
+profiles into snapshots under `data/backups/_remote/`.
+
+Decided: profiles live in `data/remote-profiles/` with an `os` field; collection produces a normal
+snapshot (`manifest.json`, `comment.txt`); transport is the Windows OpenSSH client with key or agent
+login only, so no credentials are stored.
+
+Not implemented: restoring to a remote host, setup scripts (open questions 4 and 5), Windows remote
+profiles, and showing remote snapshots in the snapshot map or comparison view.

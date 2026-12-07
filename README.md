@@ -20,6 +20,8 @@
 - 右鍵 snapshot card 可以用 Explorer 開啟對應資料夾。
 - 比較兩份 snapshot，或選擇儲存的 snapshot 與目前勾選的 config items 比較。
 - 比較畫面顯示檔案新增／刪除／修改、文字逐行差異和左右捲動同步。
+- 每份 snapshot 有 `comment.txt` 註解，可在 snapshot map 側欄查看和編輯。
+- 在 `Remote` tab 透過 SSH 連線、判斷 Linux / Windows，並把 Linux 上的設定收集回本機。
 - 在獨立的 `SSH Config` tab 管理 SSH config source 和 `Host` blocks。
 - SSH config 支援多個檔案來源、Host card 編輯、新增/複製/延後刪除，以及寫回前建立備份。
 
@@ -34,6 +36,26 @@ Snapshot map 用時間線看同一個 profile 的備份版本。右側 sidebar �
 ![Snapshot map](doc/assets/readme/snapshot-map.png)
 
 `SSH Config` tab 獨立管理 SSH 設定檔；remote profile backup 和遠端檔案操作不在這個 tab。
+
+## Remote 收集
+
+在 `Remote` tab 選一個 SSH config 裡的 `Host`，按 `Connect`，確認要收集的項目後按 `Collect checked profiles`。
+
+- 使用 Windows 內建的 `ssh.exe`，只支援 key 或 ssh-agent 登入，不支援輸入密碼。
+- 不會自動信任主機金鑰；第一次連線請先在終端機執行 `ssh <host>`。
+- Linux profile 定義在 `data/remote-profiles/`：tmux、Guake + 系統快捷鍵（XFCE / GNOME）、zsh、vim / Neovim、nnn。
+- Windows 主機目前只做辨識，還沒有可收集的 profile。
+- 遠端只讀取；打包用的暫存目錄會在結束時刪除。
+- plugin 管理器下載的內容（例如 `~/.tmux/plugins`）不收集。超過 8 MB 的檔案略過；指向目錄的 symlink 只記錄目標。略過項目列在 snapshot 的 `collection-notes.txt`。
+- 收集到的內容可能含有你寫在設定檔裡的敏感資訊，分享前請先檢查。
+
+結果和本機 snapshot 同樣格式，存在：
+
+```text
+data/backups/_remote/{host}/{profileId}/{snapshotId}/
+```
+
+目前只能收集，還不能寫回遠端，也不會出現在 snapshot map。
 
 ## 資料結構
 
@@ -198,7 +220,7 @@ src/OoWinConfig/bin/Debug/net8.0-windows/data/debug/screenshots/
 
 ## 還沒完成的部分
 
-- Remote profile management 尚未實作；Remote 頁目前提供規劃中的流程和 SSH Config 導向。
+- Remote 目前只能從 Linux 收集；還原到遠端、Windows 遠端 profile、在 snapshot map / 比較畫面查看遠端 snapshot 尚未實作。
 - SSH Config 尚未支援自動展開 `Include` 檔案，included files 需另外加入為 config source。
 - 比較功能是唯讀預覽；二進位、不支援的編碼與超過預覽限制的檔案顯示摘要。
 - Theme 設定目前有入口，還沒整理成完整可切換的 theme resource 系統。

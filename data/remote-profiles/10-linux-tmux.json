@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "linux-tmux",
+  "name": "tmux",
+  "os": "linux",
+  "configItems": [
+    { "id": "tmux-conf", "name": "~/.tmux.conf", "kind": "file", "source": ".tmux.conf", "backupPath": "home/.tmux.conf" },
+    { "id": "tmux-xdg", "name": "~/.config/tmux", "kind": "directory", "source": ".config/tmux", "backupPath": "home/.config/tmux", "exclude": [ "plugins", "resurrect" ] },
+    { "id": "tmux-home", "name": "~/.tmux (without plugins)", "kind": "directory", "source": ".tmux", "backupPath": "home/.tmux", "exclude": [ "plugins", "resurrect" ] }
+  ]
+}

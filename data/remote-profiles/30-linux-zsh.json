@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "linux-zsh",
+  "name": "zsh",
+  "os": "linux",
+  "configItems": [
+    { "id": "zshrc", "name": "~/.zshrc", "kind": "file", "source": ".zshrc", "backupPath": "home/.zshrc" },
+    { "id": "zshenv", "name": "~/.zshenv", "kind": "file", "source": ".zshenv", "backupPath": "home/.zshenv" },
+    { "id": "zprofile", "name": "~/.zprofile", "kind": "file", "source": ".zprofile", "backupPath": "home/.zprofile" },
+    { "id": "zlogin", "name": "~/.zlogin", "kind": "file", "source": ".zlogin", "backupPath": "home/.zlogin" },
+    { "id": "zsh-aliases", "name": "~/.zsh_aliases", "kind": "file", "source": ".zsh_aliases", "backupPath": "home/.zsh_aliases" },
+    { "id": "zsh-plugins-list", "name": "~/.zsh_plugins.txt", "kind": "file", "source": ".zsh_plugins.txt", "backupPath": "home/.zsh_plugins.txt" },
+    { "id": "p10k", "name": "~/.p10k.zsh", "kind": "file", "source": ".p10k.zsh", "backupPath": "home/.p10k.zsh" },
+    { "id": "zsh-xdg", "name": "~/.config/zsh", "kind": "directory", "source": ".config/zsh", "backupPath": "home/.config/zsh", "exclude": [ "*.bak", "*.prev", "*.zwc" ] },
+    { "id": "zsh-home", "name": "~/.zsh", "kind": "directory", "source": ".zsh", "backupPath": "home/.zsh", "exclude": [ "*.zwc" ] }
+  ]
+}

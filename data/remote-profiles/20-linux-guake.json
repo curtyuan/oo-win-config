@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "linux-guake-shortcuts",
+  "name": "Guake + system shortcuts",
+  "os": "linux",
+  "configItems": [
+    { "id": "guake-dconf", "name": "Guake preferences and keys", "kind": "command", "source": "dconf dump /org/guake/", "backupPath": "dconf/guake.dconf" },
+    { "id": "guake-session", "name": "Guake saved tabs", "kind": "file", "source": ".config/guake/session.json", "backupPath": "home/.config/guake/session.json" },
+    { "id": "guake-autostart", "name": "Guake autostart entry", "kind": "file", "source": ".config/autostart/guake.desktop", "backupPath": "home/.config/autostart/guake.desktop" },
+    { "id": "xfce-shortcuts", "name": "XFCE keyboard shortcuts", "kind": "file", "source": ".config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml", "backupPath": "home/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml" },
+    { "id": "gnome-media-keys", "name": "GNOME custom shortcuts", "kind": "command", "source": "dconf dump /org/gnome/settings-daemon/plugins/media-keys/", "backupPath": "dconf/gnome-media-keys.dconf" },
+    { "id": "gnome-wm-keys", "name": "GNOME window shortcuts", "kind": "command", "source": "dconf dump /org/gnome/desktop/wm/keybindings/", "backupPath": "dconf/gnome-wm-keybindings.dconf" }
+  ]
+}

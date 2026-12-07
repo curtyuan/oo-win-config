@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "linux-vim",
+  "name": "vim / Neovim",
+  "os": "linux",
+  "configItems": [
+    { "id": "vimrc", "name": "~/.vimrc", "kind": "file", "source": ".vimrc", "backupPath": "home/.vimrc" },
+    { "id": "vim-home", "name": "~/.vim (without plugins)", "kind": "directory", "source": ".vim", "backupPath": "home/.vim", "exclude": [ "plugged", "bundle", "undo", "swap", ".netrwhist" ] },
+    { "id": "vim-xdg", "name": "~/.config/vim", "kind": "directory", "source": ".config/vim", "backupPath": "home/.config/vim", "exclude": [ "plugged", "bundle", "undo", "swap" ] },
+    { "id": "nvim", "name": "~/.config/nvim", "kind": "directory", "source": ".config/nvim", "backupPath": "home/.config/nvim" }
+  ]
+}

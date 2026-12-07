@@ -59,3 +59,13 @@ dotnet run --project tests/OoWinConfig.ComparisonChecks/OoWinConfig.ComparisonCh
 
 These cover file status, snapshot ordering, current file/directory comparison, line alignment,
 Unicode/BOM text, binary and large-file handling, and invalid snapshot paths. All fixtures are temporary.
+
+## Remote Checks
+
+```powershell
+dotnet run --project tests/OoWinConfig.RemoteChecks/OoWinConfig.RemoteChecks.csproj
+```
+
+These cover OS detection, connection error messages, host aliases, remote profile files, and saving a
+collected archive (unsafe names, notes, manifest). SSH is faked, so no remote host is needed; the shell
+script itself is only exercised by connecting to a real Linux host.

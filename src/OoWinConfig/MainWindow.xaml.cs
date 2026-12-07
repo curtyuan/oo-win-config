@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         _screenshotService = new ScreenshotService(_dataDirectory);
         InitializeComponent();
         SshConfigView.Initialize(_dataDirectory);
+        RemoteView.Initialize(_dataDirectory);
         WireViewEvents();
         LoadUiSettings();
         LoadProfiles();
@@ -53,6 +54,7 @@ public partial class MainWindow : Window
         BackupView.SetSnapshotProvider(softwareId => _backupService.LoadBackups(softwareId));
         BackupView.SetTrashSnapshotProvider((scope, softwareId) => _trashService.LoadTrash(scope, softwareId));
         RemoteView.OpenSshConfigRequested += (_, _) => SelectSshConfigTab();
+        RemoteView.StatusChanged += (_, message) => StatusText.Text = message;
         SshConfigView.StatusChanged += (_, message) => StatusText.Text = message;
     }
 

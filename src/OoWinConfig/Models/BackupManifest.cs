@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace OoWinConfig.Models;
 
 public sealed class BackupManifest
@@ -13,4 +15,11 @@ public sealed class BackupManifest
     public int FileCount { get; set; }
     public long TotalSize { get; set; }
     public List<BackupFileEntry> Files { get; set; } = [];
+
+    // Set only for snapshots collected over SSH.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HostAlias { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RemoteOs { get; set; }
 }

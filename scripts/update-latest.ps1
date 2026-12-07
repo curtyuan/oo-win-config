@@ -26,15 +26,17 @@ $preservedDataDirectories = @(
 
 Get-ChildItem -LiteralPath $extractPath -Force | ForEach-Object {
     if ($_.Name -eq "data") {
-        $sourceProfiles = Join-Path $_.FullName "profiles"
-        if (Test-Path -LiteralPath $sourceProfiles) {
-            $targetProfiles = Join-Path $installPath "data/profiles"
-            if (Test-Path -LiteralPath $targetProfiles) {
-                Remove-Item -LiteralPath $targetProfiles -Recurse -Force
-            }
+        foreach ($profileDirectory in @("profiles", "remote-profiles")) {
+            $sourceProfiles = Join-Path $_.FullName $profileDirectory
+            if (Test-Path -LiteralPath $sourceProfiles) {
+                $targetProfiles = Join-Path $installPath "data/$profileDirectory"
+                if (Test-Path -LiteralPath $targetProfiles) {
+                    Remove-Item -LiteralPath $targetProfiles -Recurse -Force
+                }
 
-            New-Item -ItemType Directory -Path (Split-Path -Parent $targetProfiles) -Force | Out-Null
-            Copy-Item -LiteralPath $sourceProfiles -Destination $targetProfiles -Recurse -Force
+                New-Item -ItemType Directory -Path (Split-Path -Parent $targetProfiles) -Force | Out-Null
+                Copy-Item -LiteralPath $sourceProfiles -Destination $targetProfiles -Recurse -Force
+            }
         }
 
         foreach ($directory in $preservedDataDirectories) {
